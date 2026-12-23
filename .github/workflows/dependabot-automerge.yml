@@ -1,0 +1,36 @@
+# Enables GitHub's native auto-merge on Dependabot PRs that are safe to take
+# unattended. The merge itself happens only after the required `ci-ok` check
+# passes (ruleset on main); this workflow just switches it on.
+#
+# Policy:
+#   - patch and minor updates: yes
+#   - major updates: never
+#
+# Human PRs are deliberately out of scope.
+name: dependabot auto-merge
+
+on: pull_request
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  automerge:
+    # The PR author, not github.actor: the actor changes when someone re-runs
+    # the workflow or pushes to the Dependabot branch.
+    if: github.event.pull_request.user.login == 'dependabot[bot]'
+    runs-on: ubuntu-latest
+    steps:
+      - id: meta
+        uses: dependabot/fetch-metadata@25dd0e34f4fe68f24cc83900b1fe3fe149efef98 # v3.1.0
+        with:
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Enable auto-merge
+        if: >-
+          steps.meta.outputs.update-type == 'version-update:semver-patch' ||
+          steps.meta.outputs.update-type == 'version-update:semver-minor'
+        run: gh pr merge --auto --squash "$PR_URL"
+        env:
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
