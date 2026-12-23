@@ -147,3 +147,31 @@ jobs:
             e2e/build/test-results
           retention-days: 7
           if-no-files-found: ignore
+
+  # The single status check that the ruleset on main requires (and that
+  # Dependabot auto-merge waits for). Requiring the matrix jobs one by one would
+  # leave a new cell ungated, or block every PR on a removed one, whenever the
+  # matrix changes. Add any new job to `needs` here, or it will not gate merges.
+  ci-ok:
+    # Pull requests only: dependency-review is skipped on pushes to main, and a
+    # skipped job fails this gate.
+    if: always() && github.event_name == 'pull_request'
+    needs:
+      - validate-wrapper
+      - spotless
+      - dependency-review
+      - test
+      - e2e
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      # Anything but `success` fails the gate, including `skipped` and
+      # `cancelled`, so a job that never ran cannot read as a pass.
+      - name: Every needed job succeeded
+        env:
+          RESULTS: ${{ join(needs.*.result, ' ') }}
+        run: |
+          echo "job results: $RESULTS"
+          for r in $RESULTS; do
+            [ "$r" = success ] || exit 1
+          done
