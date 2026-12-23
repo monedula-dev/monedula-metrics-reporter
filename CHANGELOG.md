@@ -70,6 +70,15 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Security
 
+- OpenTelemetry SDK 1.68.0 -> 1.69.1, which fixes excessive logging and CPU use
+  in W3C baggage extraction (GHSA-rhhp-9w3f-775x). The reporter never extracts
+  baggage, so it was not exposed. Instrumentation stays at 2.34.0-alpha, the
+  latest release, which was built against core 1.68.0; the BOMs keep every core
+  artifact, `opentelemetry-api-incubator` included, on 1.69.1.
+- The `zstd-jni` floor moved 1.5.7-28 -> 1.6.0-3, past a family of use-after-free
+  advisories that includes two critical ones (GHSA-6mmm-m5x8-3f7x,
+  GHSA-gr85-4c6v-vhc8). It is only on the test and benchmark classpaths and never
+  reaches the published jar. Brokers use the `zstd-jni` that Kafka ships.
 - Every `actions/checkout` step in `ci.yml`, `benchmarks.yml` and `release.yml`
   now sets `persist-credentials: false`. The action's default leaves the job's
   `GITHUB_TOKEN` in the runner's git config for the rest of the run, where any
